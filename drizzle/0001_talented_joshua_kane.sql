@@ -1,0 +1,1 @@
+ALTER TABLE `hearts` ADD `device` text;
