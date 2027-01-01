@@ -1,10 +1,14 @@
-import {family,areas,activities,meals,base,check,type PlanDay} from "./island.ts";
+import {family,areas,activities,meals,base,check,estimate,type Line,type PlanDay} from "./island.ts";
 const pages="https://iso9001liu-sketch.github.io";
 const live="https://bali-family-wishes.iso9001liu.chatgpt.site";
 const validId=(id:unknown)=>typeof id==="string"&&/^[a-f\d-]{36}$/i.test(id);
 function safeDays(a:unknown):PlanDay[]|undefined {
  if(!Array.isArray(a)||a.length!==8||!a.every(d=>d&&areas.includes(d.area)&&typeof d.act==="string"&&Object.hasOwn(activities,d.act)&&typeof d.meal==="string"&&Object.hasOwn(meals,d.meal)&&typeof d.rest==="boolean"))return;
- return a.map(({area,act,meal,rest})=>({area,act,meal,rest}));
+ for(const d of a){
+  if(!Array.isArray(d.events)||d.events.length>240)return;
+  for(const e of d.events)if(!e||typeof e.id!=="string"||!/^[a-z0-9_-]{1,56}$/i.test(e.id)||!Number.isInteger(e.slot)||e.slot<0||e.slot>3||!Number.isInteger(e.pic)||e.pic<0||e.pic>17||typeof e.name!=="string"||!e.name.trim()||e.name.length>120||typeof e.time!=="string"||(e.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time))||!["活动","餐饮","休息","交通"].includes(e.kind))return;
+ }
+ return a.map(({area,act,meal,rest,events})=>({area,act,meal,rest,events:events.map(({id,name,time,kind,slot,pic}:Line)=>({id,name,time,kind,slot,pic}))}));
 }
 async function hash(key:string){
  const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key));
@@ -22,10 +26,10 @@ export async function board(req:Request,db:D1Database,admin?:string){
  try{
  let x:any={action:"list"};
  if(req.method==="POST"){
-  if(Number(req.headers.get("content-length"))>4900)return fail("内容过长。",413);
+  if(Number(req.headers.get("content-length"))>(root?190000:4900))return fail("内容过长。",413);
   if(!/^(application\/json|text\/plain)\b/i.test(req.headers.get("content-type")||""))return fail("请检查提交格式。");
   const raw=await req.text();
-  if(raw.length>3200)return fail("内容过长。",413);
+  if(raw.length>(root?100000:3200))return fail("内容过长。",413);
   try{x=JSON.parse(raw)}catch{return fail("内容格式有误。")}
  }else if(req.method!=="GET")return fail("不支持此操作。",405);
  if(!x||typeof x.action!=="string")return fail("请重试。");
@@ -35,8 +39,11 @@ export async function board(req:Request,db:D1Database,admin?:string){
    if(!root)return fail("需要管理权限。",403);
    if(action==="publish"){
     const days=safeDays(x.days);
+    const money=x.money;
+    if(!money||typeof money.pending!=="boolean"||!Object.keys(estimate).every(k=>k==="pending"||(Number.isFinite(money[k])&&money[k]>=0))||money.limit<1)return fail("预算格式有误。");
+    const totals=Object.fromEntries(Object.keys(estimate).map(k=>[k,money[k]]));
     if(!days||!Number.isSafeInteger(x.revision)||x.revision<0)return fail("行程格式有误。");
-    await db.prepare("INSERT INTO plan(id,revision,days) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET days=excluded.days, revision=excluded.revision WHERE excluded.revision>=plan.revision").bind(x.revision,JSON.stringify(days)).run();
+    await db.prepare("INSERT INTO plan(id,revision,days) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET days=excluded.days, revision=excluded.revision WHERE excluded.revision>=plan.revision").bind(x.revision,JSON.stringify({days,money:totals})).run();
    }else{
     if(!validId(id))return fail("没有这条心愿。");
     await db.prepare("DELETE FROM wishes WHERE id=?").bind(id).run();
@@ -75,6 +82,7 @@ export async function board(req:Request,db:D1Database,admin?:string){
  db.prepare("SELECT days,revision FROM plan WHERE id=1").first<{days:string;revision:number}>()
  ]);
  const wishes=result.results.map(w=>({...w,mine:!!w.mine,companions:w.companions?.split(",")||[],mineJoined:w.mineJoined?.split(",")||[]}));
- return reply({wishes,days:plan?JSON.parse(plan.days):base,revision:plan?.revision||0});
+ const current=plan?JSON.parse(plan.days):null;
+ return reply({wishes,days:current?.days||base,money:current?.money||estimate,revision:plan?.revision||0});
  }catch{return fail("心愿暂时未同步，请稍后刷新确认。",503)}
 }

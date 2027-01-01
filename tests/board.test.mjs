@@ -3,7 +3,7 @@ import {strict as assert} from "node:assert";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync,readdirSync} from "node:fs";
 import {board} from "../lib/board.ts";
-import {base,family} from "../lib/island.ts";
+import {base,family,estimate} from "../lib/island.ts";
 const secret="unpublished-test-secret".repeat(3);
 function setup(){
  const sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
@@ -42,9 +42,27 @@ test("Rejects unsafe or duplicate input and unauthorized plan changes",async()=>
  assert.equal((await req({...add,nick:"陌生人"})).status,400);
  assert.equal((await req(add,false,"https://other.example")).status,403);
  assert.equal((await req(add)).status,200);assert.equal((await req(add)).status,409);
- const publish={action:"publish",days:base,revision:2};assert.equal((await req(publish)).status,403);
+ const publish={action:"publish",days:base,money:estimate,revision:2};assert.equal((await req(publish)).status,403);
  const days=structuredClone(base);days[1].act="cards";days[2].secret="hidden";
  let r=await req({...publish,days},true);assert.equal(r.data.days[1].act,"cards");assert.ok(!JSON.stringify(r.data).includes("hidden"));
  assert.equal((await req({...publish,revision:1},true)).data.days[1].act,"cards");
  days[1].area="private hotel";assert.equal((await req({...publish,days},true)).status,400);
+});
+
+test("manual itinerary, no private details, owner edits only",async()=>{
+ const req=setup();
+ const b=(await req()).data;
+ assert.equal(b.days.flatMap(d=>d.events).length,1);
+ assert.equal(b.days[1].events[0].name,"La Brisa 周日集市");
+ assert.equal(b.days[1].events[0].time,"");
+ assert.equal(b.money.limit,25000);
+ const days=structuredClone(base);
+ days[4].events=[{slot:0,pic:11,id:"new",name:"写生",time:"11:00",kind:"活动",place:"private detail",desc:"private detail"}];
+ const payload={action:"publish",days,revision:3,money:{...estimate,limit:26000,hotelNote:"private detail"}};
+ assert.equal((await req(payload)).status,403);
+ assert.equal((await req(payload,true)).status,200);
+ const data=(await req()).data;
+ assert.equal(data.money.limit,26000);
+ assert.deepEqual(data.days[4].events,[{slot:0,pic:11,id:"new",name:"写生",time:"11:00",kind:"活动"}]);
+ assert.ok(!JSON.stringify(data).includes("private detail"));
 });

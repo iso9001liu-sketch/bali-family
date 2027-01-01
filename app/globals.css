@@ -134,3 +134,40 @@ footer{padding:26px 0 40px;justify-content:space-between;color:var(--grey);font-
  .people{gap:4px}.avatar{width:clamp(40px,11.65vw,51px)}.primary{padding-inline:16px}form{margin-top:17px}.tip{font-size:.82rem}.empty{padding-block:16px}.posted{margin-top:16px}footer{flex-direction:column;gap:5px;padding:18px 0 30px;font-size:.8rem}.toast{font-size:.87rem}
 }
 @media(max-width:380px){.top{gap:10px}nav{gap:11px}nav button{font-size:.85rem}.paper,#wishes{padding:15px 11px}.share{padding:8px}.dates button{flex-direction:column;height:54px;gap:0}.select svg:first-child{display:none}select{padding-left:10px}.chips span{padding:4px 6px}.chips svg{display:none}.primary{padding-inline:11px}.hero{padding-inline:13px}}
+.planColumn{min-width:0;display:grid;gap:21px}
+.stage{display:grid;grid-template-columns:82px minmax(0,1fr) auto;align-items:center;gap:10px;padding:15px 0;border-bottom:1px solid var(--line)}
+.stage:last-of-type{border-bottom:0}
+.stage>b,.booking,.moneyLine,.money a,.stage a,.balance,.moneyBottom{display:flex;align-items:center;gap:9px}
+.stage>b{font-size:1rem;font-weight:600}.stage>b svg{color:#c58039}.s1>b svg{color:#cc902c}.s2>b svg{color:#cc6843}.s3>b svg{color:#627aaa}
+.stage a,.money a{text-decoration:none;color:var(--green);font-size:.94rem}
+.stage a:hover,.money a:hover{color:#084b3c;background:var(--mint)}
+.stage .addActivity{border:1px dashed #cbded3;border-radius:11px;min-height:54px;justify-content:center;background:#f8fbf8;gap:6px;margin-right:-10px}
+.stage .moreSlot,.stage .change{justify-content:center;width:33px;height:38px;border-radius:10px}
+.booking{gap:14px}.booking+.booking{margin-top:14px}
+.booking .photo{width:106px;aspect-ratio:1.37;flex:none}
+.booking p{font-size:.915rem;margin-top:4px}
+.change{margin-left:auto;flex:none}
+.change svg{width:16px}
+.stages .tip{margin:9px 0 16px}
+.moneyBox{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 9px;margin:19px 0 12px;border-radius:15px;background:#edf6f0;padding:21px}
+.moneyBox strong,.balance strong{display:block;font-size:clamp(1.4rem,2.25vw,1.95rem);font-weight:680;font-variant-numeric:tabular-nums;color:#105e4f;line-height:1.35;margin-top:5px;overflow-wrap:anywhere}
+.moneyBar,.moneyBottom{grid-column:1/-1;display:flex}.moneyBar{height:11px;background:#d9e5de;border-radius:8px;overflow:hidden}
+.moneyBottom,.balance{justify-content:space-between;flex-wrap:wrap}
+.moneyBottom{font-size:.89rem;color:#456257}
+.moneyLine{padding:15px 1px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.moneyLine i{width:5px;height:16px;border-radius:6px;margin-right:3px}
+.moneyLine svg{color:var(--green)}
+.moneyLine b{font-weight:550}.moneyLine strong{margin-left:auto}
+.balance{padding-top:18px}.balance strong{font-size:1.45rem}
+.money a{padding:6px 8px;border-radius:8px}
+@media(max-width:920px){
+.planColumn{display:contents}.layout{grid-template-areas:"plan" "wishes" "budget"}#plan{grid-area:plan}#budget{grid-area:budget}#wishes{grid-area:wishes}}
+@media(max-width:620px){
+.top{gap:15px}nav{gap:16px}.brand img{width:33px;height:33px}.stage{grid-template-columns:56px minmax(0,1fr) auto;gap:6px;padding:12px 0}
+.stage>b{gap:5px;font-size:.9rem}.stage>b svg{width:16px}.stage .addActivity{margin-right:-6px;min-height:47px}
+.booking{gap:9px;flex-wrap:wrap}.booking .photo{width:65px;aspect-ratio:1.03}.booking>div{flex:1;min-width:82px}
+.booking h4{font-size:.966rem}.booking p{font-size:.852rem}
+.stage .change,.stage .moreSlot{width:25px}.moneyBox{padding:14px 12px;gap:14px 7px}
+.moneyBottom{font-size:.79rem;gap:5px}.moneyLine{gap:7px;font-size:.92rem}.moneyLine small{font-size:.8rem}.moneyLine svg{display:none}.moneyBox strong{font-size:clamp(1.06rem,5.05vw,1.45rem)}
+.moneyBox small{font-size:.82rem}.money a{font-size:.875rem}.moneyLine small{max-width:40%}}
+@media(max-width:375px){.top{gap:10px}nav{gap:11px}.share svg{display:none}.stage>b svg{display:none}.stage{grid-template-columns:34px minmax(0,1fr) auto}.booking .photo{width:54px}.moneyLine small{max-width:33%}}

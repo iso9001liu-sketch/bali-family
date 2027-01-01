@@ -18,10 +18,13 @@ export const activities:Record<string,[string,string,number]>={
  free:["自由活动","当天看天气和体力再决定，在附近走走或回去休息。",2],
 };
 export const meals:Record<string,string>={milk:"Milk & Madu 早午餐",warung:"仓古家常菜",duck:"Bebek Bengil 脏鸭餐",madub:"Milk & Madu 家庭午餐",ricebowl:"印尼炒饭与鸡汤",simple:"打包简餐回住处",fruit:"家庭咖啡馆简餐",local:"就近用餐"};
-export type PlanDay={area:string,act:string,meal:string,rest:boolean};
+export type Totals={limit:number,flight:number,hotel:number,rides:number,food:number,activities:number,other:number,buffer:number,pending:boolean};
+export const estimate:Totals={limit:25000,flight:10700,hotel:4900.86,rides:900,other:3200,buffer:600,activities:0,food:0,pending:false};
+export type Line={id:string,name:string,time:string,kind:string,slot:number,pic:number};
+export type PlanDay={events:Line[],area:string,act:string,meal:string,rest:boolean};
 export type Wish={id:string,nick:string,title:string,day:number,mine:boolean,companions:string[],mineJoined:string[],count:number};
-export type Board={wishes:Wish[],days:PlanDay[],revision:number};
-export const base:PlanDay[]=["free","beach","bake","free","arma","rice","album","free"].map((act,i)=>({area:i<3?"仓古":"乌布",act,meal:["local","warung","simple","fruit","ricebowl","simple","ricebowl","local"][i],rest:true}));
+export type Board={money:Totals,wishes:Wish[],days:PlanDay[],revision:number};
+export const base:PlanDay[]=Array.from({length:8},(_,i)=>({area:i<3?"仓古":"乌布",act:"free",meal:"local",rest:false,events:i===1?[{name:"La Brisa 周日集市",time:"",kind:"活动",id:"brisa",slot:0,pic:9}]:[]}));
 export const daysOfWeek=["周六","周日","周一","周二","周三","周四","周五","周六"];
 export const when=(d:number)=>d===-1?"日期随意":"1月"+(16+d)+"日";
 export const noDive=/(潜水|浮潜|深潜|水肺|潜店|自由潜|潜泳|潜旅|潜浮|水下潜|diving|scuba|snorke?l|dive)/i;
