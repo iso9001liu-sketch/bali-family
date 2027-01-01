@@ -14,7 +14,7 @@ export function summary(days:PlanDay[],day:number){
 }
 type TripSummary=ReturnType<typeof summary>;
 const tripTitle="巴厘岛家庭之旅";
-function makeImage(items:TripSummary,hero?:HTMLImageElement){
+function makeImage(items:TripSummary,snapshot:string,hero?:HTMLImageElement){
  const canvas=document.createElement("canvas");
  const ctx=canvas.getContext("2d");
  if(!ctx)throw Error();
@@ -54,15 +54,15 @@ function makeImage(items:TripSummary,hero?:HTMLImageElement){
  font(23);ctx.fillStyle="#45665d";
  const stamp=new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
  ctx.fillText("五人同行   ·   不安排潜水",48,y+52);
- ctx.textAlign="right";ctx.fillText(stamp+" 生成",950,y+52);
+ ctx.textAlign="right";ctx.fillText(snapshot||stamp+" 生成",950,y+52);
  return canvas.toDataURL("image/jpeg",.94);
 }
-export function ShareTrip({days,day,close,url,ready}:{days:PlanDay[],day:number,close:()=>void,url:string,ready:boolean}){
+export function ShareTrip({days,day,close,url,ready,snapshot}:{days:PlanDay[],day:number,close:()=>void,url:string,ready:boolean,snapshot:string}){
  const ref=useRef<HTMLDialogElement>(null);
  const [which,pick]=useState(-1),[src,image]=useState(""),[info,hint]=useState(""),[error,fail]=useState(false);
  const data=JSON.stringify(summary(days,which));
  const items:TripSummary=useMemo(()=>JSON.parse(data),[data]);
- const text=tripTitle+" · 2027 年\n"+items.map(d=>d.title+" · "+d.area+"\n"+(d.lines.join("\n")||"留白待定")).join("\n\n");
+ const text=(snapshot?snapshot+" · 可能有更新\n":"")+tripTitle+" · 2027 年\n"+items.map(d=>d.title+" · "+d.area+"\n"+(d.lines.join("\n")||"留白待定")).join("\n\n");
  const [manual,setManual]=useState("");
  useEffect(()=>{
   const el=ref.current!,prev=document.body.style.overflow;document.body.style.overflow="hidden";el.showModal();
@@ -71,10 +71,10 @@ export function ShareTrip({days,day,close,url,ready}:{days:PlanDay[],day:number,
  useEffect(()=>{
   image("");fail(false);if(!ready)return;
   const hero=new Image();let alive=true;
-  const render=(img?:HTMLImageElement)=>{if(!alive)return;try{image(makeImage(items,img))}catch{if(img)render();else fail(true)}};
+  const render=(img?:HTMLImageElement)=>{if(!alive)return;try{image(makeImage(items,snapshot,img))}catch{if(img)render();else fail(true)}};
   hero.onload=()=>render(hero);hero.onerror=()=>render();hero.src="./bali.webp";
   return()=>{alive=false};
- },[items,ready]);
+ },[items,ready,snapshot]);
  async function copy(s:string){
   try{await navigator.clipboard.writeText(s);setManual("");hint(s===url?"已复制协作链接，可粘贴到微信。":"已复制行程文字，可直接粘贴到群里。")}
   catch{setManual(s);hint("请长按选中下方内容并复制。")}
@@ -91,13 +91,14 @@ export function ShareTrip({days,day,close,url,ready}:{days:PlanDay[],day:number,
   <div className="edBody">
    <div className="shareRange">{[-1,day].map(i=><button key={i} aria-pressed={which===i} onClick={()=>{pick(i);hint("");setManual("")}}>{i<0?"全程 8 天":when(i)}</button>)}</div>
    <p>微信里可直接发图或发文字，不用打开外链。图片仅含公开行程，修改后需重新生成。</p>
+   {ready&&snapshot&&<p role="status">{snapshot}，内容可能不是最新。</p>}
    {src?<img src={src} alt="巴厘岛行程图，长按保存或转发"/>:<p role="status">{!ready?"等待行程同步后再生成图片。":error?"行程过长，请改为单日分享或复制文字。":"正在生成行程图…"}</p>}
    <div className="shareTools">
     <button className="primary" disabled={!src} onClick={send}><Share2/>分享图片</button>
     {src&&<a href={src} download="巴厘岛行程.jpg"><Download/>保存图片</a>}
     <button disabled={!ready} onClick={()=>copy(text)}><Copy/>复制文字</button>
    </div>
-   <div className="shareLive"><div><b>一起编辑</b><small>公开站 · 免登录，内容自动同步</small></div>
+   <div className="shareLive"><div><b>一起编辑</b><small>GitHub 公开页 · 免登录</small></div>
    <button onClick={()=>copy(url)}><Link2/>复制链接</button></div>
    <p>微信可能提示确认访问。常用时，可在手机浏览器打开链接后添加到主屏幕。</p>
    {info&&<p role="status">{info}</p>}

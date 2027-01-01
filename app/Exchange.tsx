@@ -18,11 +18,12 @@ export function useQuote(){
   try{
    const host=location.hostname.endsWith(".github.io")?"https://bali-family-wishes.iso9001liu.chatgpt.site":"";
    let data:(Quote&{stale?:boolean})|undefined;
-   try{
+   if(host)data=await latest();
+   if(!usable(data))try{
     const r=await fetch(host+"/api/rate",{signal:AbortSignal.timeout(12000),cache:"no-store",credentials:"omit"});
     if(r.ok)data=await r.json() as Quote;
    }catch{}
-   if(!usable(data)||data.stale)data=(await latest())??data;
+   if(!host&&(!usable(data)||data.stale))data=(await latest())??data;
    if(!usable(data))throw Error();
    set(data);fail(!!data.stale);
    try{localStorage.setItem(storage,JSON.stringify(data))}catch{}

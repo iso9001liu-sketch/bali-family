@@ -4,8 +4,10 @@ import {Check,Heart,CalendarDays,UsersRound,Leaf,Share2,RefreshCw,MapPin,Wallet,
 import {ShareTrip} from "./ShareTrip";
 import {Editor,type Focus} from "./Editor";
 import {Stages,outline,Budget} from "./Agenda";
-import {base,estimate,family,when,check,daysOfWeek,type Board} from "../lib/island";
-const url="https://bali-family-wishes.iso9001liu.chatgpt.site";
+import {base,estimate,family,when,check,cleanMoney,daysOfWeek,type Board} from "../lib/island";
+const publicLink="https://iso9001liu-sketch.github.io/bali-family/";
+const savedTrip="bali-board-v1";
+const boardHost="https://bali-family-wishes.iso9001liu.chatgpt.site";
 function Avatar({member}:{member:string}){
  return <span aria-hidden className="avatar" style={{backgroundPosition:[1.6,25.2,50,74.8,98.5][family.indexOf(member)]+"% 50%"}}/>;
 }
@@ -17,6 +19,7 @@ function deviceKey(){
  return k;
 }
 export default function Island(){
+ const [savedAt,saved]=useState(0);
  const [board,setBoard]=useState<Board>({wishes:[],days:base,money:estimate,revision:0});
  const [day,setDay]=useState(0),[overview,all]=useState(false),[person,choose]=useState(""),[title,write]=useState(""),[date,select]=useState(-1);
  const [error,warn]=useState(""),[sync,state]=useState("同步中"),[busy,setBusy]=useState(false),[confirm,ask]=useState(""),[toast,show]=useState(""),[share,showLink]=useState(false);
@@ -33,12 +36,19 @@ export default function Island(){
   if(change){setBusy(true);writing.current=true;if(editing)report("");else warn("")}
   const order=++serial.current;
   try{
-   const host=location.hostname.endsWith(".github.io")?url:"";
+   const host=location.hostname.endsWith(".github.io")?boardHost:"";
    const res=await fetch(host+"/api/board",{method:"POST",body:JSON.stringify({...payload,key:key.current}),headers:{"Content-Type":"text/plain;charset=UTF-8"},cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(11000)});
    const data=await res.json() as Board & {error?:string};
    if(order!==serial.current)return false;
    if(!res.ok||!Array.isArray(data.wishes))throw new Error(data.error||"请稍后重试。");
-   setBoard(data);state("已同步");return true;
+   const at=Date.now();
+   setBoard(data);saved(at);state("已同步");
+   try{
+    const raw=JSON.stringify(data);
+    if(localStorage.getItem(savedTrip)!==raw)localStorage.setItem(savedTrip,raw);
+    localStorage.setItem(savedTrip+"-at",String(at));
+   }catch{}
+   return true;
   }catch(e){
    if(order!==serial.current)return false;
    if(change)(editing?report:warn)(e instanceof Error&&/[一-龥]/.test(e.message)?e.message:"未能确认是否保存，请刷新页面核对。");
@@ -47,6 +57,15 @@ export default function Island(){
   }finally{if(change){writing.current=false;setBusy(false)}else refreshing.current=false}
  },[]);
  useEffect(()=>{
+   try{
+    const cached=JSON.parse(localStorage.getItem(savedTrip)||"null") as Board;
+    const at=Number(localStorage.getItem(savedTrip+"-at"));
+    if(at>0&&at<=Date.now()&&Array.isArray(cached?.days)&&cached.days.length===8&&
+       cached.days.every(d=>typeof d.area==="string"&&Array.isArray(d.events)&&d.events.every(e=>typeof e?.name==="string"))&&
+       Array.isArray(cached.wishes)&&cached.wishes.every(w=>Array.isArray(w.companions)&&Array.isArray(w.mineJoined))&&cleanMoney(cached.money)){
+     setBoard(cached);saved(at);
+    }
+   }catch{}
    try{key.current=deviceKey();const name=localStorage.getItem("island-person")||"";if(family.includes(name))choose(name)}
    catch{key.current=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,"0")).join("")}
    if(location.hash==="#exchange"){sectionTo("budget");setTimeout(()=>document.getElementById("exchange")?.scrollIntoView(),120)}
@@ -76,6 +95,7 @@ export default function Island(){
      open(null);show(payload.action==="drop"?"已移除，行程已同步":"已保存并同步给大家");
    }else void request();
  }
+ const snapshot=sync==="已同步"?"":savedAt?"上次同步 "+new Date(savedAt).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}):"初始行程";
  const curr=board.days[day];
  const wishes=board.wishes.filter(w=>!mine||w.nick===person||w.companions.includes(person));
  return <>
@@ -84,7 +104,7 @@ export default function Island(){
    <nav aria-label="行程与心愿"><button className={section==="plan"?"active":""} onClick={()=>jump("plan")}><CalendarDays/>每日行程</button><button className={section==="wishes"?"active":""} onClick={()=>jump("wishes",true)}><Heart/>心愿单</button><button className={section==="budget"?"active":""} onClick={()=>jump("budget")}><Wallet/>预算</button></nav>
    <button className="share" onClick={()=>showLink(true)}><Share2/>分享<span>行程</span></button>
  </div></header>
- {share&&<ShareTrip days={board.days} day={day} url={url+"/"} ready={sync==="已同步"} close={()=>showLink(false)}/>}
+ {share&&<ShareTrip days={board.days} day={day} url={publicLink} ready={sync!=="同步中"||savedAt>0} snapshot={snapshot} close={()=>showLink(false)}/>}
  <main className="wrap">
   <section className="hero">
     <div className="kicker"><i/>BALI, INDONESIA</div>
@@ -92,7 +112,7 @@ export default function Island(){
     <div className="when"><CalendarDays/>2027年1月16日 – 23日 <i/> 8天7晚</div>
     <div className="chips"><span><UsersRound/>五人同行</span><span><Leaf/>轻松休闲</span><span>不安排潜水</span></div>
   </section>
-  {sync==="同步失败"&&<button className="syncWarning" onClick={()=>void request()}><RefreshCw/>暂时无法同步，点此重试</button>}
+  {sync==="同步失败"&&<button className="syncWarning" onClick={()=>void request()}><RefreshCw/>暂时无法同步 · {snapshot} · 点此重试</button>}
   <div className="layout">
    <div className="planColumn"><section id="plan" className="paper">
     <div className="heading"><h2><CalendarDays/>每日行程</h2><button className="sub" onClick={()=>all(!overview)}>{overview?<ChevronUp/>:<List/>}{overview?"收起总览":"八天总览"}</button></div>
