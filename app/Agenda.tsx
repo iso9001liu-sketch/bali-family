@@ -33,6 +33,7 @@ export function outline(i:number,d:PlanDay){
 export function Stages({day,info}:{day:number,info:PlanDay}){
  const rows=outline(day,info).lines;
  return <div className="stages">{periods.map((name,i)=>{
+ if(day===0&&i<2)return null;
  const Icon=[Sunrise,Sun,Sunset,Moon][i],here=rows.filter(x=>x.slot===i);
  const link=manager+"?add="+day+"&slot="+i;
  return <div className={"stage s"+i} key={name}>
