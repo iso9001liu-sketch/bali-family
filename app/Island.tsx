@@ -85,7 +85,7 @@ export default function Island(){
  const wishes=board.wishes.filter(w=>!mine||w.nick===person||w.companions.includes(person));
  return <>
  <header><div className="wrap top">
-   <button className="brand" onClick={()=>window.scrollTo({top:0,behavior:"smooth"})}><img src="./favicon.svg" alt="" width="42" height="42"/>同行</button>
+   <button className="brand" aria-label="返回顶部" onClick={()=>window.scrollTo({top:0,behavior:"smooth"})}><img src="./favicon.svg" alt="" width="42" height="42"/></button>
    <nav aria-label="行程与心愿"><button className={section==="plan"?"active":""} onClick={()=>jump("plan")}><CalendarDays/>每日行程</button><button className={section==="wishes"?"active":""} onClick={()=>jump("wishes",true)}><Heart/>心愿单</button></nav>
    <button className="share" onClick={async()=>{try{await navigator.clipboard.writeText(url+"/");show("公开链接已复制，可以分享给家人了")}catch{showLink(!share)}}}><Share2/>分享<span>行程</span></button>
  </div></header>
