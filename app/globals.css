@@ -234,3 +234,37 @@ footer{padding:26px 0 40px;justify-content:space-between;color:var(--grey);font-
  .edBody .editorActions .primary{width:auto;padding:10px 16px}
 }
 .syncWarning{gap:8px;padding:10px;background:#fff1e4;color:#914522;border-radius:9px;margin-bottom:13px;width:100%}
+
+.exchange{min-width:0;margin-top:22px;padding:18px;border:1px solid #dae8df;border-radius:17px;background:#f6faf7;color:#1a4035;scroll-margin-top:20px}
+.exchange .fxHeader,.exchange .fxCalc{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.exchange h3{font-size:1.09rem;margin:0}
+.exchange .fxRate{font-size:1.04rem;font-weight:600;color:#12604e;margin:10px 0 12px}
+.exchange button{display:flex;align-items:center;justify-content:center;gap:5px;font-size:.9rem;color:#116752;min-height:34px;padding:4px 7px;border-radius:10px}
+.exchange button svg{height:16px;width:16px}
+.exchange .fxCalc{font-size:.88rem;align-items:flex-start;color:#52665d;gap:8px;margin-bottom:12px}
+.exchange .fxCalc>div,.exchange label{display:block;min-width:0;flex:1;line-height:22px;font-size:.88rem;font-weight:500}
+.exchange .fxCalc input,.exchange output{box-sizing:border-box;display:block;width:100%;margin-top:5px;font-size:1.04rem;line-height:24px;min-height:46px;padding:10px 9px;font-weight:600;color:#15473a;border-radius:10px;font-variant-numeric:tabular-nums}
+.exchange .fxCalc input{border:1px solid #bed3c7;appearance:textfield;background:white}
+.exchange input::-webkit-inner-spin-button{appearance:none}
+.exchange output{background:#e3f2e9;overflow-wrap:anywhere;border:1px solid transparent}
+.exchange .flip{margin-top:32px;width:35px;height:35px;border-radius:50%;background:white;border:1px solid #d1e2d8;flex:none}
+.exchange small{display:block;font-size:.875rem;color:#506658;line-height:1.6}
+.exchange .fxStale{color:#994515}
+@media(max-width:540px){.exchange{padding:13px}.exchange .fxCalc{gap:5px}.exchange .fxCalc input,.exchange output{font-size:1rem;padding:10px 6px}.exchange .flip{width:32px}}
+
+.tripShare .edBody{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.tripShare .edBody p{font-size:.92rem;line-height:1.6;color:#536e63;margin:0}
+.tripShare .edBody img{display:block;max-width:100%;max-height:39dvh;width:auto;height:auto;margin:auto;border-radius:12px;box-shadow:0 2px 12px #18393219;-webkit-touch-callout:default;user-select:auto}
+.shareRange,.shareTools,.shareLive{display:flex;align-items:center;gap:8px}
+.shareRange{padding:4px;border-radius:12px;background:#edf3ef}
+.shareRange button{flex:1;min-height:38px;border-radius:9px;font-size:.95rem}
+.shareRange button[aria-pressed=true]{background:white;color:#106c57;font-weight:600;box-shadow:0 1px 5px #21403914}
+.shareTools{flex-wrap:wrap}
+.shareTools button,.shareTools a,.shareLive button{padding:9px 10px;min-height:43px;border-radius:10px;font-size:.9rem;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.shareTools button,.shareTools a{flex:1}
+.shareTools a,.shareTools button:not(.primary),.shareLive button{color:#0d604b;background:#ebf5ee;text-decoration:none}
+.shareTools svg,.shareLive svg{width:16px;height:16px}
+.shareLive{justify-content:space-between;border-top:1px solid var(--line);padding-top:15px}
+.shareLive small{margin-top:4px}
+.tripShare .edBody [role=status]{color:#08654d}
+@media(max-width:400px){.shareTools button,.shareTools a{padding-inline:6px}.shareTools svg{display:none}}

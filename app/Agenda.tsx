@@ -1,3 +1,4 @@
+import {Exchange,useQuote} from "./Exchange";
 import {rollup,type Category,type PlanDay,type Totals,type Line,activities,meals,when,daysOfWeek} from "../lib/island";
 import {picture,periods} from "../lib/pictures";
 import {Plus,Sunrise,Sun,Sunset,Moon,Wallet,PenLine,CalendarDays,Plane,BedDouble,Car,Utensils,Camera,Motorbike,CardSim,ShieldCheck,BookOpenCheck,Check} from "lucide-react";
@@ -54,6 +55,7 @@ const budgetMeta:Record<Category,[typeof Plane,string]>={
   入境:[BookOpenCheck,"入境"],保险:[ShieldCheck,"保险"],电话卡:[CardSim,"电话卡"],活动:[Camera,"活动"],餐饮:[Utensils,"餐饮"]
 };
 export function Budget({m,start}:{m:Totals,start:Start}){
+ const fx=useQuote();
  const {paid,planned,left,total}=rollup(m);
  const scale=Math.max(m.limit,total);
  return <section className="paper money" id="budget">
@@ -64,6 +66,7 @@ export function Budget({m,start}:{m:Totals,start:Start}){
    <div className="moneyBar" aria-hidden><span style={{background:"#166950",width:paid/scale*100+"%"}}/><span style={{background:"#dfa150",width:planned/scale*100+"%"}}/></div>
    <div className="moneyBottom"><span>已支付 <b>{fmt(paid)}</b></span><span>预算未付 <b>{fmt(planned)}</b></span></div>
   </div>
+  <Exchange fx={fx}/>
   {m.items.map(({category,value,paid:part,allPaid})=>{
     const [Icon,name]=budgetMeta[category];
     const split=part>0&&!allPaid;

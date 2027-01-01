@@ -1,6 +1,7 @@
 "use client";
 import {useState,useEffect,useCallback,useRef} from "react";
 import {Check,Heart,CalendarDays,UsersRound,Leaf,Share2,RefreshCw,MapPin,Wallet,ChevronDown,List,Plus,MailOpen,Car,ChevronUp,Send} from "lucide-react";
+import {ShareTrip} from "./ShareTrip";
 import {Editor,type Focus} from "./Editor";
 import {Stages,outline,Budget} from "./Agenda";
 import {base,estimate,family,when,check,daysOfWeek,type Board} from "../lib/island";
@@ -48,6 +49,7 @@ export default function Island(){
  useEffect(()=>{
    try{key.current=deviceKey();const name=localStorage.getItem("island-person")||"";if(family.includes(name))choose(name)}
    catch{key.current=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,"0")).join("")}
+   if(location.hash==="#exchange"){sectionTo("budget");setTimeout(()=>document.getElementById("exchange")?.scrollIntoView(),120)}
    if(location.hash==="#budget"){sectionTo("budget");setTimeout(()=>document.getElementById("budget")?.scrollIntoView(),120)}
    if(location.hash==="#wishes"){sectionTo("wishes");setTimeout(()=>document.getElementById("wishes")?.scrollIntoView(),100)}
    const refresh=()=>{if(!document.hidden)void request()};refresh();const interval=setInterval(refresh,5000);
@@ -80,9 +82,9 @@ export default function Island(){
  <header><div className="wrap top">
    <button className="brand" aria-label="返回顶部" onClick={()=>window.scrollTo({top:0,behavior:"smooth"})}><img src="./favicon.svg" alt="" width="42" height="42"/></button>
    <nav aria-label="行程与心愿"><button className={section==="plan"?"active":""} onClick={()=>jump("plan")}><CalendarDays/>每日行程</button><button className={section==="wishes"?"active":""} onClick={()=>jump("wishes",true)}><Heart/>心愿单</button><button className={section==="budget"?"active":""} onClick={()=>jump("budget")}><Wallet/>预算</button></nav>
-   <button className="share" onClick={async()=>{try{await navigator.clipboard.writeText(url+"/");show("公开链接已复制，可以分享给家人了")}catch{showLink(!share)}}}><Share2/>分享<span>行程</span></button>
+   <button className="share" onClick={()=>showLink(true)}><Share2/>分享<span>行程</span></button>
  </div></header>
- {share&&<div className="wrap shareLink">长按复制公开链接 <input aria-label="公开链接" readOnly value={url+"/"} onFocus={e=>e.target.select()}/></div>}
+ {share&&<ShareTrip days={board.days} day={day} url={url+"/"} ready={sync==="已同步"} close={()=>showLink(false)}/>}
  <main className="wrap">
   <section className="hero">
     <div className="kicker"><i/>BALI, INDONESIA</div>
