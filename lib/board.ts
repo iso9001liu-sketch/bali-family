@@ -1,4 +1,4 @@
-import {family,areas,activities,meals,base,check,estimate,type Line,type PlanDay} from "./island.ts";
+import {family,areas,activities,meals,base,check,estimate,cleanMoney,type Line,type PlanDay} from "./island.ts";
 const pages="https://iso9001liu-sketch.github.io";
 const live="https://bali-family-wishes.iso9001liu.chatgpt.site";
 const validId=(id:unknown)=>typeof id==="string"&&/^[a-f\d-]{36}$/i.test(id);
@@ -39,9 +39,8 @@ export async function board(req:Request,db:D1Database,admin?:string){
    if(!root)return fail("需要管理权限。",403);
    if(action==="publish"){
     const days=safeDays(x.days);
-    const money=x.money;
-    if(!money||typeof money.pending!=="boolean"||!Object.keys(estimate).every(k=>k==="pending"||(Number.isFinite(money[k])&&money[k]>=0))||money.limit<1)return fail("预算格式有误。");
-    const totals=Object.fromEntries(Object.keys(estimate).map(k=>[k,money[k]]));
+    const totals=cleanMoney(x.money);
+    if(!totals)return fail("预算格式有误。");
     if(!days||!Number.isSafeInteger(x.revision)||x.revision<0)return fail("行程格式有误。");
     await db.prepare("INSERT INTO plan(id,revision,days) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET days=excluded.days, revision=excluded.revision WHERE excluded.revision>=plan.revision").bind(x.revision,JSON.stringify({days,money:totals})).run();
    }else{
@@ -83,6 +82,6 @@ export async function board(req:Request,db:D1Database,admin?:string){
  ]);
  const wishes=result.results.map(w=>({...w,mine:!!w.mine,companions:w.companions?.split(",")||[],mineJoined:w.mineJoined?.split(",")||[]}));
  const current=plan?JSON.parse(plan.days):null;
- return reply({wishes,days:current?.days||base,money:current?.money||estimate,revision:plan?.revision||0});
+ return reply({wishes,days:current?.days||base,money:cleanMoney(current?.money)||estimate,revision:plan?.revision||0});
  }catch{return fail("心愿暂时未同步，请稍后刷新确认。",503)}
 }

@@ -18,8 +18,32 @@ export const activities:Record<string,[string,string,number]>={
  free:["自由活动","当天看天气和体力再决定，在附近走走或回去休息。",2],
 };
 export const meals:Record<string,string>={milk:"Milk & Madu 早午餐",warung:"仓古家常菜",duck:"Bebek Bengil 脏鸭餐",madub:"Milk & Madu 家庭午餐",ricebowl:"印尼炒饭与鸡汤",simple:"打包简餐回住处",fruit:"家庭咖啡馆简餐",local:"就近用餐"};
-export type Totals={limit:number,flight:number,hotel:number,rides:number,food:number,activities:number,other:number,buffer:number,pending:boolean};
-export const estimate:Totals={limit:25000,flight:10700,hotel:4900.86,rides:900,other:3200,buffer:600,activities:0,food:0,pending:false};
+export const categories=["机票","住宿","打车","租摩托","入境","保险","电话卡","活动","餐饮"] as const;
+export type Category=typeof categories[number];
+export type BudgetItem={category:Category,value:number|null,paid:number,allPaid:boolean};
+export type Totals={limit:number,buffer:number,pending:boolean,items:BudgetItem[]};
+export const estimate:Totals={limit:25000,buffer:600,pending:false,
+ items:categories.map((category,i)=>{
+  const value=[10700,4900.86][i]??null;
+  return {category,value,paid:value??0,allPaid:i<2};
+ })};
+const nonnegative=(n:unknown):n is number=>typeof n==="number"&&Number.isFinite(n)&&n>=0;
+export function cleanMoney(m:Totals):Totals|undefined{
+ if(!m||!nonnegative(m.limit)||m.limit<1||!nonnegative(m.buffer)||typeof m.pending!=="boolean"||!Array.isArray(m.items)||m.items.length!==categories.length)return;
+ const items:BudgetItem[]=[];
+ for(const category of categories){
+   const o=m.items.find(r=>r?.category===category);
+   if(!o||typeof o.allPaid!=="boolean"||!nonnegative(o.paid)||(o.value!==null&&!nonnegative(o.value))||o.paid>(o.value??0)||(o.allPaid&&(o.value===null||o.paid!==o.value)))return;
+   items.push({category,value:o.value,paid:o.paid,allPaid:o.allPaid});
+ }
+ return {limit:m.limit,buffer:m.buffer,pending:m.pending,items};
+}
+export function rollup(m:Totals){
+ const cents=(n:number)=>Math.round(n*100);
+ const total=m.items.reduce((n,r)=>n+cents(r.value??0),0);
+ const paid=m.items.reduce((n,r)=>n+cents(r.paid),0);
+ return {paid:paid/100,planned:(total-paid)/100,left:(cents(m.limit)-total)/100,total:total/100};
+}
 export type Line={id:string,name:string,time:string,kind:string,slot:number,pic:number};
 export type PlanDay={events:Line[],area:string,act:string,meal:string,rest:boolean};
 export type Wish={id:string,nick:string,title:string,day:number,mine:boolean,companions:string[],mineJoined:string[],count:number};

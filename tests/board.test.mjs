@@ -66,3 +66,24 @@ test("manual itinerary, no private details, owner edits only",async()=>{
  assert.deepEqual(data.days[4].events,[{slot:0,pic:11,id:"new",name:"写生",time:"11:00",kind:"活动"}]);
  assert.ok(!JSON.stringify(data).includes("private detail"));
 });
+
+import {rollup} from "../lib/island.ts";
+test("split budget lines, visible paid amounts, no public edits or private fields",async()=>{
+ const req=setup();
+ const {money}= (await req()).data;
+ assert.deepEqual(rollup(money),{paid:15600.86,planned:0,left:9399.14,total:15600.86});
+ assert.equal(money.items.length,9);
+ assert.equal(money.items.filter(x=>x.value===null).length,7);
+ const sim=money.items.find(x=>x.category==="电话卡");
+ Object.assign(sim,{value:145.33,paid:0,allPaid:false,receipt:"secret"});
+ const payload={money,days:base,action:"publish",revision:4};
+ assert.equal((await req(payload)).status,403);
+ assert.equal((await req(payload,true)).status,200);
+ const result=(await req()).data.money;
+ assert.deepEqual(rollup(result),{paid:15600.86,planned:145.33,left:9253.81,total:15746.19});
+ assert.ok(!JSON.stringify(result).includes("secret"));
+ sim.paid=145.33;sim.allPaid=true;payload.revision++;
+ assert.deepEqual(rollup((await req(payload,true)).data.money),{paid:15746.19,planned:0,left:9253.81,total:15746.19});
+ sim.paid=300;
+ assert.equal((await req(payload,true)).status,400);
+});

@@ -1,6 +1,6 @@
-import {type PlanDay,type Totals,type Line,activities,meals,when,daysOfWeek} from "../lib/island";
+import {rollup,type Category,type PlanDay,type Totals,type Line,activities,meals,when,daysOfWeek} from "../lib/island";
 import {picture,periods} from "../lib/pictures";
-import {Plus,Sunrise,Sun,Sunset,Moon,Wallet,PenLine,CalendarDays,Plane,BedDouble,Car,Utensils,Camera,Leaf} from "lucide-react";
+import {Plus,Sunrise,Sun,Sunset,Moon,Wallet,PenLine,CalendarDays,Plane,BedDouble,Car,Utensils,Camera,Motorbike,CardSim,ShieldCheck,BookOpenCheck,Check} from "lucide-react";
 
 export const manager="https://bali-family-jan27.iso9001liu.chatgpt.site/";
 export function Pic({num}:{num:number}){
@@ -48,26 +48,33 @@ export function Stages({day,info}:{day:number,info:PlanDay}){
  </div>
 }
 const fmt=(n:number)=>"¥"+(Math.round(n*100)/100).toLocaleString("zh-CN",{minimumFractionDigits:Number.isInteger(Math.round(n*100)/100)?0:2,maximumFractionDigits:2});
+const budgetMeta:Record<Category,[typeof Plane,string]>={
+  机票:[Plane,"往返机票"],住宿:[BedDouble,"两段住宿"],打车:[Car,"打车"],租摩托:[Motorbike,"租摩托"],
+  入境:[BookOpenCheck,"入境"],保险:[ShieldCheck,"保险"],电话卡:[CardSim,"电话卡"],活动:[Camera,"活动"],餐饮:[Utensils,"餐饮"]
+};
 export function Budget({m}:{m:Totals}){
- const booked=m.flight+m.hotel,extras=m.rides+m.food+m.activities+m.other;
- const left=m.limit-booked-extras;
- const parts=[
- {name:"往返机票",amount:m.flight,Icon:Plane,tag:"五人合计",color:"#176a58"},
- {name:"两段住宿",amount:m.hotel,Icon:BedDouble,tag:"7 晚合计",color:"#64aaa2"},
- {name:"接送及交通",amount:m.rides,Icon:Car,tag:"预估",color:"#e7b15d"},
- {name:"活动",amount:m.activities,Icon:Camera,tag:"按已填费用",color:"#858cc1"},
- {name:"餐饮",amount:m.food,Icon:Utensils,tag:"按已填费用",color:"#cf8060"},
- {name:"其他预留",amount:m.other,Icon:Leaf,tag:"早餐、入境、保险等",color:"#94a5b7"}];
+ const {paid,planned,left,total}=rollup(m);
+ const scale=Math.max(m.limit,total);
  return <section className="paper money" id="budget">
   <div className="heading"><h2><Wallet/>全家预算</h2><a href={manager+"?finance=1"} rel="noreferrer" target="_blank"><PenLine/>修改预算</a></div>
   <div className="moneyBox">
    <div><small>总预算 · 人民币</small><strong>{fmt(m.limit)}</strong></div>
-   <div><small>机酒后余额</small><strong>{m.pending?"待核":fmt(m.limit-booked)}</strong></div>
-   <div className="moneyBar">{parts.map(o=><span key={o.name} style={{background:o.color,width:(o.amount/Math.max(m.limit,booked+extras))*100+"%"}}/>)}</div>
-   <div className="moneyBottom"><span>机酒合计 {fmt(booked)}</span><span>计划及预留 {fmt(extras)}</span></div>
+   <div><small>扣除已支付后</small><strong>{m.pending?"待核":fmt(m.limit-paid)}</strong></div>
+   <div className="moneyBar" aria-hidden><span style={{background:"#166950",width:paid/scale*100+"%"}}/><span style={{background:"#dfa150",width:planned/scale*100+"%"}}/></div>
+   <div className="moneyBottom"><span>已支付 <b>{fmt(paid)}</b></span><span>预算未付 <b>{fmt(planned)}</b></span></div>
   </div>
-  {parts.map(({name,amount,Icon,tag,color})=><div className="moneyLine" key={name}><i style={{background:color}}/><Icon/><b>{name}</b><small>{tag}</small><strong>{!amount?("待填写"):fmt(amount)}</strong></div>)}
+  {m.items.map(({category,value,paid:part,allPaid})=>{
+    const [Icon,name]=budgetMeta[category];
+    const split=part>0&&!allPaid;
+    return <a className="moneyLine" key={category} href={manager+"?finance=1&item="+encodeURIComponent(category)} target="_blank" rel="noreferrer" title={"修改"+name+"金额和支付状态"}>
+     <Icon/><b>{name}</b>
+     <span className={"stateTag"+(allPaid?" settled":"")}>{allPaid?<><Check/>已支付</>:"预算"}</span>
+     <strong className={value===null?"unfilled":""}>{value===null?"待填写":fmt(value)}</strong>
+     <PenLine className="feeEdit"/>
+     {split&&<small className="partial">其中已支付 {fmt(part)}，预算未付 {fmt((value??0)-part)}</small>}
+    </a>
+  })}
   <div className="balance"><b>{left<0?"超出预算":"尚未分配"}</b><strong>{m.pending?"待核":fmt(Math.abs(left))}</strong></div>
-  <p className="tip">尚未填写的费用不计入合计。机动金目标 {fmt(m.buffer)}，不重复扣除。修改预算需登录管理页。</p>
+  <p className="tip">点任意一项可登录管理页修改金额和支付状态。空项不计入合计，机动金目标 {fmt(m.buffer)} 不另扣。</p>
  </section>
 }

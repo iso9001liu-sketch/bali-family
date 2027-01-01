@@ -171,3 +171,23 @@ footer{padding:26px 0 40px;justify-content:space-between;color:var(--grey);font-
 .moneyBottom{font-size:.79rem;gap:5px}.moneyLine{gap:7px;font-size:.92rem}.moneyLine small{font-size:.8rem}.moneyLine svg{display:none}.moneyBox strong{font-size:clamp(1.06rem,5.05vw,1.45rem)}
 .moneyBox small{font-size:.82rem}.money a{font-size:.875rem}.moneyLine small{max-width:40%}}
 @media(max-width:375px){.top{gap:10px}nav{gap:11px}.share svg{display:none}.stage>b svg{display:none}.stage{grid-template-columns:34px minmax(0,1fr) auto}.booking .photo{width:54px}.moneyLine small{max-width:33%}}
+
+.moneyBottom span,.stateTag{display:inline-flex;align-items:center;gap:5px}
+.moneyBottom span:before{content:"";width:9px;height:9px;background:#166950;border-radius:50%}
+.moneyBottom span+span:before{background:#dfa150}
+.money a.moneyLine{display:grid;grid-template-columns:23px minmax(4.2em,1fr) auto minmax(6.3em,auto) 16px;gap:12px;align-items:center;padding:14px 4px;font-size:1rem;color:var(--ink);border-radius:0}
+.moneyLine>svg{width:21px;height:21px}
+.moneyLine .feeEdit{width:15px;color:#64867a}
+.moneyLine .stateTag{font-size:.875rem;justify-content:center;font-weight:550;min-width:78px;white-space:nowrap;border-radius:20px;background:#fff2d9;color:#865119;padding:4px 9px}
+.moneyLine .settled{background:#e4f5eb;color:#126147}
+.moneyLine .settled svg{width:15px;height:15px}
+.moneyLine .unfilled{font-weight:400;color:#66766f;font-size:.9rem}
+.moneyLine .partial{grid-column:2/-1;font-size:.875rem;max-width:none}
+.moneyLine strong{font-weight:620;text-align:right;overflow-wrap:anywhere}
+@media(max-width:620px){
+ .money a.moneyLine{grid-template-columns:1fr auto minmax(5.5em,auto) 14px;padding:14px 0;gap:7px;font-size:.93rem}
+ .moneyLine svg.feeEdit{display:block;width:13px}
+ .moneyLine .stateTag{font-size:.875rem;min-width:59px;padding:3px 7px}
+ .moneyLine .partial{grid-column:1/-1}
+}
+@media(max-width:350px){.money a.moneyLine{grid-template-columns:1fr auto minmax(5em,auto)}.moneyLine svg.feeEdit{display:none}}
