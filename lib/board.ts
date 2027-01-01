@@ -1,4 +1,5 @@
-import {family,areas,activities,meals,base,check,estimate,cleanMoney,type Line,type PlanDay} from "./island.ts";
+import {updateShared} from "./shared.ts";
+import {family,areas,activities,meals,base,check,estimate,withEvents,cleanMoney,type Line,type PlanDay} from "./island.ts";
 const pages="https://iso9001liu-sketch.github.io";
 const live="https://bali-family-wishes.iso9001liu.chatgpt.site";
 const validId=(id:unknown)=>typeof id==="string"&&/^[a-f\d-]{36}$/i.test(id);
@@ -42,11 +43,16 @@ export async function board(req:Request,db:D1Database,admin?:string){
     const totals=cleanMoney(x.money);
     if(!totals)return fail("预算格式有误。");
     if(!days||!Number.isSafeInteger(x.revision)||x.revision<0)return fail("行程格式有误。");
-    await db.prepare("INSERT INTO plan(id,revision,days) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET days=excluded.days, revision=excluded.revision WHERE excluded.revision>=plan.revision").bind(x.revision,JSON.stringify({days,money:totals})).run();
+    const issue=await updateShared(db,x,{days,money:totals});
+    if(issue)return fail(issue.error,issue.status);
    }else{
     if(!validId(id))return fail("没有这条心愿。");
     await db.prepare("DELETE FROM wishes WHERE id=?").bind(id).run();
    }
+ }else if(["event","drop","limits","area","expense"].includes(action)){
+   if(!key)return fail("请刷新页面再保存。",400);
+   const issue=await updateShared(db,x);
+   if(issue)return fail(issue.error,issue.status);
  }else if(action!=="list"){
    if(!key)return fail("请刷新本页再提交。",403);
    if((action==="add"||action==="join")&&!family.includes(x.nick))return fail("请选择家庭成员。");
@@ -82,6 +88,7 @@ export async function board(req:Request,db:D1Database,admin?:string){
  ]);
  const wishes=result.results.map(w=>({...w,mine:!!w.mine,companions:w.companions?.split(",")||[],mineJoined:w.mineJoined?.split(",")||[]}));
  const current=plan?JSON.parse(plan.days):null;
- return reply({wishes,days:current?.days||base,money:cleanMoney(current?.money)||estimate,revision:plan?.revision||0});
- }catch{return fail("心愿暂时未同步，请稍后刷新确认。",503)}
+ const days=current?.days||base,manual=cleanMoney(current?.money)||estimate;
+ return reply({wishes,days,manual,money:withEvents(manual,days),revision:plan?.revision||0});
+ }catch{return fail("内容暂时未同步，请稍后刷新确认。",503)}
 }

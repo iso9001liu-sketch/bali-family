@@ -1,6 +1,7 @@
 "use client";
 import {useState,useEffect,useCallback,useRef} from "react";
 import {Check,Heart,CalendarDays,UsersRound,Leaf,Share2,RefreshCw,MapPin,Wallet,ChevronDown,List,Plus,MailOpen,Car,ChevronUp,Send} from "lucide-react";
+import {Editor,type Focus} from "./Editor";
 import {Stages,outline,Budget} from "./Agenda";
 import {base,estimate,family,when,check,daysOfWeek,type Board} from "../lib/island";
 const url="https://bali-family-wishes.iso9001liu.chatgpt.site";
@@ -18,12 +19,17 @@ export default function Island(){
  const [board,setBoard]=useState<Board>({wishes:[],days:base,money:estimate,revision:0});
  const [day,setDay]=useState(0),[overview,all]=useState(false),[person,choose]=useState(""),[title,write]=useState(""),[date,select]=useState(-1);
  const [error,warn]=useState(""),[sync,state]=useState("同步中"),[busy,setBusy]=useState(false),[confirm,ask]=useState(""),[toast,show]=useState(""),[share,showLink]=useState(false);
+ const [edit,open]=useState<{focus:Focus,initial:Board}|null>(null);
+ const [editError,report]=useState("");
+ const start=(focus:Focus)=>{report("");open({focus,initial:board})};
  const [section,sectionTo]=useState("plan"),[mine,filter]=useState(false);
- const key=useRef(""),serial=useRef(0),writing=useRef(false),note=useRef<HTMLTextAreaElement>(null),first=useRef<HTMLButtonElement>(null);
+ const refreshing=useRef(false),key=useRef(""),serial=useRef(0),writing=useRef(false),note=useRef<HTMLTextAreaElement>(null),first=useRef<HTMLButtonElement>(null);
  const request=useCallback(async(payload:Record<string,unknown>={action:"list"})=>{
   const change=payload.action!=="list";
-  if(writing.current)return false;
-  if(change){setBusy(true);writing.current=true;warn("")}
+  const editing=["event","drop","limits","area","expense"].includes(String(payload.action));
+  if(writing.current||(!change&&refreshing.current))return false;
+  if(!change)refreshing.current=true;
+  if(change){setBusy(true);writing.current=true;if(editing)report("");else warn("")}
   const order=++serial.current;
   try{
    const host=location.hostname.endsWith(".github.io")?url:"";
@@ -34,17 +40,17 @@ export default function Island(){
    setBoard(data);state("已同步");return true;
   }catch(e){
    if(order!==serial.current)return false;
-   if(change)warn(e instanceof Error&&/[一-龥]/.test(e.message)?e.message:"未能确认是否保存，请先刷新心愿单。");
+   if(change)(editing?report:warn)(e instanceof Error&&/[一-龥]/.test(e.message)?e.message:"未能确认是否保存，请刷新页面核对。");
    else state("同步失败");
    return false;
-  }finally{if(change){writing.current=false;setBusy(false)}}
+  }finally{if(change){writing.current=false;setBusy(false)}else refreshing.current=false}
  },[]);
  useEffect(()=>{
    try{key.current=deviceKey();const name=localStorage.getItem("island-person")||"";if(family.includes(name))choose(name)}
    catch{key.current=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,"0")).join("")}
    if(location.hash==="#budget"){sectionTo("budget");setTimeout(()=>document.getElementById("budget")?.scrollIntoView(),120)}
    if(location.hash==="#wishes"){sectionTo("wishes");setTimeout(()=>document.getElementById("wishes")?.scrollIntoView(),100)}
-   const refresh=()=>{if(!document.hidden)void request()};refresh();const interval=setInterval(refresh,15000);
+   const refresh=()=>{if(!document.hidden)void request()};refresh();const interval=setInterval(refresh,5000);
    window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",refresh);
    return()=>{clearInterval(interval);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh)}
  },[request]);
@@ -62,6 +68,12 @@ export default function Island(){
    if(issue){warn(issue);(!person?first:note).current?.focus();return}
    if(await request({action:"add",nick:person,title:title.trim(),day:date})){write("");select(-1);filter(false);show("心愿已发布，大家都能看到了");ask("")}
  }
+ async function submit(payload:Record<string,unknown>,date?:number){
+   if(await request(payload)){
+     if(date!==undefined)setDay(date);
+     open(null);show(payload.action==="drop"?"已移除，行程已同步":"已保存并同步给大家");
+   }else void request();
+ }
  const curr=board.days[day];
  const wishes=board.wishes.filter(w=>!mine||w.nick===person||w.companions.includes(person));
  return <>
@@ -78,19 +90,20 @@ export default function Island(){
     <div className="when"><CalendarDays/>2027年1月16日 – 23日 <i/> 8天7晚</div>
     <div className="chips"><span><UsersRound/>五人同行</span><span><Leaf/>轻松休闲</span><span>不安排潜水</span></div>
   </section>
+  {sync==="同步失败"&&<button className="syncWarning" onClick={()=>void request()}><RefreshCw/>暂时无法同步，点此重试</button>}
   <div className="layout">
    <div className="planColumn"><section id="plan" className="paper">
     <div className="heading"><h2><CalendarDays/>每日行程</h2><button className="sub" onClick={()=>all(!overview)}>{overview?<ChevronUp/>:<List/>}{overview?"收起总览":"八天总览"}</button></div>
     {overview&&<div className="overview">{board.days.map((a,i)=><button key={i} onClick={()=>{setDay(i);all(false)}}><b>{when(i)}</b><span>{a.area}</span>{outline(i,a).title}</button>)}</div>}
     <div className="dates">{daysOfWeek.map((w,i)=><button key={i} aria-label={when(i)+w} onClick={()=>{setDay(i);all(false)}} aria-pressed={day===i}><span>{w}</span><b>1.{16+i}</b></button>)}</div>
-    <div className="where"><span>DAY {day+1}</span><h3>{when(day)}　{daysOfWeek[day]}</h3><small><MapPin/>{curr.area}</small></div>
-    <Stages day={day} info={curr}/>
+    <div className="where"><span>DAY {day+1}</span><h3>{when(day)}　{daysOfWeek[day]}</h3><button className="areaEdit" aria-label={"编辑所在区域 "+curr.area} onClick={()=>start({type:"area",day})}><MapPin/>{curr.area}<ChevronDown/></button></div>
+    <Stages start={start} day={day} info={curr}/>
     <button className="addDay" onClick={()=>suggest("",day)}><Heart/>给 {when(day)} 写个心愿</button>
    </section>
-   <Budget m={board.money||estimate}/>
+   <Budget start={start} m={board.money||estimate}/>
    </div>
    <section id="wishes" className="paper">
-    <div className="heading"><h2><Heart className="coral"/>旅行心愿单</h2><button disabled={busy} onClick={async()=>{state("同步中");if(await request())show("已同步最新心愿")}} className={"sub "+(sync==="同步失败"?"red":"")}><RefreshCw/>{sync==="同步失败"?"重新同步":sync}</button></div>
+    <div className="heading"><h2><Heart className="coral"/>旅行心愿单</h2><button disabled={busy} onClick={async()=>{state("同步中");if(await request())show("已同步最新内容")}} className={"sub "+(sync==="同步失败"?"red":"")}><RefreshCw/>{sync==="同步失败"?"重新同步":sync}</button></div>
     <form onSubmit={e=>{e.preventDefault();void send()}}>
      <fieldset disabled={busy}><legend>我是谁</legend><div className="people">{family.map((name,i)=><button type="button" key={name} aria-pressed={name===person} ref={i===0?first:undefined} onClick={()=>pick(name)}>
        <span className="face"><Avatar member={name}/>{name===person&&<i><Check/></i>}</span>{name}</button>)}</div>
@@ -103,7 +116,7 @@ export default function Island(){
      <p className="tip">心愿公开可见，请勿填写联系方式或订单信息。</p>
     </form>
     <div className="posted"><div className="heading"><h3>大家的心愿 <span>{board.wishes.length}</span></h3>{person&&<button className="sub" onClick={()=>filter(!mine)}>{mine?"看全部":"只看"+person}</button>}</div>
-     {sync==="同步失败"&&<p role="status" className="red">暂时无法获取新心愿，请重新同步。</p>}
+     {sync==="同步失败"&&<p role="status" className="red">暂时无法获取更新，请重新同步。</p>}
      {!wishes.length&&sync!=="同步失败"&&<div className="empty"><MailOpen/><p>{sync==="同步中"?"正在读取心愿…":mine?"还没有参与的心愿":"第一份心愿，等你来写"}</p></div>}
      {wishes.map(w=>{
       const author=person===w.nick,joined=w.companions.includes(person),canUndo=w.mineJoined.includes(person);
@@ -121,7 +134,8 @@ export default function Island(){
    </section>
   </div>
  </main>
- <footer className="wrap"><span><Leaf/>同行 · 巴厘岛家庭之旅</span><span>活动和预算由行程管理员维护，图片为示意图</span></footer>
+ <footer className="wrap"><span><Leaf/>同行 · 巴厘岛家庭之旅</span><span>任何人可填写，保存后自动同步 · 图片为示意图</span></footer>
+ {edit&&<Editor initial={edit.initial} focus={edit.focus} submit={submit} busy={busy} error={editError} close={()=>open(null)}/>}
  {toast&&<div className="toast" role="status"><Check/>{toast}</div>}
  </>
 }

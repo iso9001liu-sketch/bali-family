@@ -44,10 +44,10 @@ export function rollup(m:Totals){
  const paid=m.items.reduce((n,r)=>n+cents(r.paid),0);
  return {paid:paid/100,planned:(total-paid)/100,left:(cents(m.limit)-total)/100,total:total/100};
 }
-export type Line={id:string,name:string,time:string,kind:string,slot:number,pic:number};
+export type Line={id:string,name:string,time:string,kind:string,slot:number,pic:number,autoPic?:boolean,cost?:number|null,paid?:boolean,place?:string,note?:string};
 export type PlanDay={events:Line[],area:string,act:string,meal:string,rest:boolean};
 export type Wish={id:string,nick:string,title:string,day:number,mine:boolean,companions:string[],mineJoined:string[],count:number};
-export type Board={money:Totals,wishes:Wish[],days:PlanDay[],revision:number};
+export type Board={manual?:Totals,money:Totals,wishes:Wish[],days:PlanDay[],revision:number};
 export const base:PlanDay[]=Array.from({length:8},(_,i)=>({area:i<3?"仓古":"乌布",act:"free",meal:"local",rest:false,events:i===1?[{name:"La Brisa 周日集市",time:"",kind:"活动",id:"brisa",slot:0,pic:9}]:[]}));
 export const daysOfWeek=["周六","周日","周一","周二","周三","周四","周五","周六"];
 export const when=(d:number)=>d===-1?"日期随意":"1月"+(16+d)+"日";
@@ -59,4 +59,19 @@ export function check(title:string,nick:string){
  if(noDive.test(joined.replace(/[\s\p{P}\p{Cf}]/gu,"")))return "这次旅行不安排潜水，换一件想做的事吧。";
  if(/https?:|www\.|[<>@]|\p{Cc}|\p{Cf}|(?:\d[\s-]*){7}/iu.test(joined))return "请使用简短的活动名，别放链接、联系方式或证件信息。";
  return "";
+}
+
+export const eventKinds=["活动","餐饮","打车","租摩托","休息"] as const;
+export const cents=(n:number)=>Math.round(n*100)/100;
+export const eventCategory=(kind:string):Category=>kind==="休息"?"活动":kind==="交通"?"打车":kind as Category;
+export function withEvents(m:Totals,days:PlanDay[]):Totals{
+ const items=m.items.map(r=>({...r}));
+ for(const d of days)for(const e of d.events){
+   if(e.cost==null)continue;
+   const item=items.find(r=>r.category===eventCategory(e.kind))!;
+   item.allPaid=(item.value===null||item.allPaid)&&!!e.paid;
+   item.value=cents((item.value??0)+e.cost);
+   if(e.paid)item.paid=cents(item.paid+e.cost);
+ }
+ return {...m,items};
 }
